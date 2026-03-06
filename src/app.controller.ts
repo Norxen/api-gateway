@@ -1,22 +1,29 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
-import { AppService} from './app.service';
+import { Body, Controller, Get, Headers, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { AppService } from './app.service';
+import { LoginRequestDto } from './dto/login-request.dto';
+import { LoginResponseDto } from './dto/login-response.dto';
+import { ProfileResponseDto } from './dto/profile-response.dto';
+
 @Controller()
-export class AppController{
+export class AppController {
   constructor(private readonly gw: AppService) {}
-  // Public endpoints forwarded to auth-service
-  @Post('auth/register')
-  register(@Body() body: { email: string; password: string }) {
-    return this.gw.register(body);
+
+  @Get('health')
+  health() {
+    return this.gw.health();
   }
+
   @Post('auth/login')
-  login(@Body() body: { email: string; password: string }) {
+  login(@Body() body: LoginRequestDto): Promise<LoginResponseDto> {
     return this.gw.login(body);
   }
-  // Protected endpoint at the gateway (example)
+
   @UseGuards(AuthGuard('jwt'))
   @Get('profile')
-  profile(@Req() req: any) {
-    return { message: 'Hello from Gateway', user: req.user };
+  profile(
+    @Headers('authorization') authorization: string,
+  ): Promise<ProfileResponseDto> {
+    return this.gw.profile(authorization);
   }
 }

@@ -8,6 +8,10 @@ describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    process.env.JWT_SECRET = 'test-jwt-secret';
+    process.env.INTERNAL_SERVICE_KEY = 'test-internal-key';
+    process.env.AUTH_SERVICE_URL = 'http://localhost:3001';
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -16,10 +20,21 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('/health (GET)', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/health')
       .expect(200)
-      .expect('Hello World!');
+      .expect({ status: 'ok', service: 'api-gateway' });
+  });
+
+  it('/auth/register (POST) should not exist', () => {
+    return request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ username: 'john', password: 'changeme' })
+      .expect(404);
   });
 });
